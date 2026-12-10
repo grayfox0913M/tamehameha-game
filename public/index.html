@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ためはめ波ゲーム</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- タイトル＆準備画面 -->
+    <section id="screen-home" class="screen active">
+      <header class="home-header">
+        <div class="title-ribbon">パン・パン・ACT！</div>
+        <h1 class="game-title">ためはめ波<span>ゲーム</span></h1>
+        <p class="game-subtitle">リズムにのって気をためて、ドカンと撃ち抜け！</p>
+      </header>
+
+      <div class="pop-box">
+        <div class="panel-head">
+          <h2>ステータスふりわけ</h2>
+          <span class="points-pill">あと <strong id="points-left">0</strong> pt</span>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="chip-btn" data-preset="balance">バランス</button>
+          <button type="button" class="chip-btn" data-preset="power">パワー型</button>
+          <button type="button" class="chip-btn" data-preset="speed">ため重視</button>
+          <button type="button" class="chip-btn" data-preset="tank">タフネス</button>
+        </div>
+
+        <div class="stat-rows">
+          <div class="stat-row">
+            <div class="stat-info">
+              <span class="stat-label">たいりょく</span>
+              <span class="stat-preview" id="preview-hp">最大HP 160</span>
+            </div>
+            <div class="stat-stepper">
+              <button type="button" class="step-btn" data-stat="hp" data-delta="-1" aria-label="体力を減らす">−</button>
+              <span class="stat-val" id="val-hp">4</span>
+              <button type="button" class="step-btn" data-stat="hp" data-delta="1" aria-label="体力を増やす">＋</button>
+            </div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-info">
+              <span class="stat-label">こうげき</span>
+              <span class="stat-preview" id="preview-atk">威力 ×1.24</span>
+            </div>
+            <div class="stat-stepper">
+              <button type="button" class="step-btn" data-stat="atk" data-delta="-1" aria-label="攻撃力を減らす">−</button>
+              <span class="stat-val" id="val-atk">3</span>
+              <button type="button" class="step-btn" data-stat="atk" data-delta="1" aria-label="攻撃力を増やす">＋</button>
+            </div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-info">
+              <span class="stat-label">きあい</span>
+              <span class="stat-preview" id="preview-ki">1回ため +1.45</span>
+            </div>
+            <div class="stat-stepper">
+              <button type="button" class="step-btn" data-stat="ki" data-delta="-1" aria-label="気力効率を減らす">−</button>
+              <span class="stat-val" id="val-ki">3</span>
+              <button type="button" class="step-btn" data-stat="ki" data-delta="1" aria-label="気力効率を増やす">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pop-box">
+        <div class="panel-head">
+          <h2>あいての強さ</h2>
+        </div>
+        <div class="diff-grid" id="diff-selector">
+          <button type="button" class="diff-btn" data-diff="easy">
+            <strong>よわい</strong>
+            <span>れんしゅう用</span>
+          </button>
+          <button type="button" class="diff-btn selected" data-diff="normal">
+            <strong>ふつう</strong>
+            <span>いい勝負！</span>
+          </button>
+          <button type="button" class="diff-btn" data-diff="hard">
+            <strong>つよい</strong>
+            <span>本気の読み合い</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rules-mini">
+        <p><strong>あそびかた：</strong>「パン・パン・ACT！」のどこで押してもOK！<br>おたがい「うつ」がぶつかると<strong>相殺</strong>！パワー差があれば押し切るぞ！</p>
+      </div>
+
+      <div class="home-actions">
+        <button type="button" id="btn-start-cpu" class="primary-start-btn">バトル開始！</button>
+      </div>
+    </section>
+
+    <!-- バトル画面（スマホ縦長レイアウト） -->
+    <section id="screen-battle" class="screen">
+      <!-- 上部ナビ＆ターン表示 -->
+      <header class="battle-topbar">
+        <button type="button" id="btn-retire" class="icon-pill-btn">やめる</button>
+        <div class="turn-indicator">第 <span id="turn-num">1</span> ターン</div>
+        <button type="button" id="btn-mute" class="icon-pill-btn" aria-label="音量切替">おと ON</button>
+      </header>
+
+      <!-- 相手（CPU）ステータス -->
+      <div class="hud-card hud-cpu">
+        <div class="hud-top">
+          <span class="fighter-name" id="cpu-name">修行中CPU</span>
+          <span class="hp-numbers">HP <span id="cpu-hp-text">160</span> / <span id="cpu-maxhp-text">160</span></span>
+        </div>
+        <div class="hp-bar-track">
+          <div class="hp-bar-fill cpu-hp-fill" id="cpu-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="ki-row">
+          <span class="ki-label">気 <strong id="cpu-ki-text">0.0</strong></span>
+          <div class="ki-orbs" id="cpu-ki-pips"></div>
+        </div>
+      </div>
+
+      <!-- 中央バトルフィールド（青空＆道場ステージ） -->
+      <div class="arena" id="arena">
+        <!-- 背景の雲 -->
+        <div class="arena-clouds" aria-hidden="true">
+          <div class="cloud cloud-1"></div>
+          <div class="cloud cloud-2"></div>
+        </div>
+
+        <!-- ビーム＆衝撃波エフェクトレイヤー -->
+        <div class="beam-layer" id="beam-layer">
+          <div class="beam-col beam-cpu" id="beam-cpu"></div>
+          <div class="beam-col beam-player" id="beam-player"></div>
+          <div class="clash-burst" id="clash-burst"></div>
+        </div>
+
+        <!-- 奥（上段）：CPUキャラ -->
+        <div class="stage-slot stage-cpu">
+          <div id="cpu-fighter-mount" class="fighter-mount"></div>
+        </div>
+
+        <!-- 中央：パン・パン・ACT・判定 リズムバー -->
+        <div class="rhythm-hud">
+          <div class="beat-steps" id="beat-steps">
+            <div class="beat-dot" data-beat="0">パン</div>
+            <div class="beat-dot" data-beat="1">パン</div>
+            <div class="beat-dot beat-act" data-beat="2">ACT!</div>
+            <div class="beat-dot beat-resolve" data-beat="3">ドン!</div>
+          </div>
+          <div class="battle-message" id="battle-message">構え…！</div>
+        </div>
+
+        <!-- 手前（下段）：自分キャラ -->
+        <div class="stage-slot stage-player">
+          <div id="player-fighter-mount" class="fighter-mount"></div>
+        </div>
+      </div>
+
+      <!-- 自分ステータス＆予約コマンド表示 -->
+      <div class="hud-card hud-player">
+        <div class="hud-top">
+          <div class="player-name-wrap">
+            <span class="fighter-name">あなた</span>
+            <span class="queued-badge" id="queued-badge">ためる</span>
+          </div>
+          <span class="hp-numbers">HP <span id="player-hp-text">160</span> / <span id="player-maxhp-text">160</span></span>
+        </div>
+        <div class="hp-bar-track">
+          <div class="hp-bar-fill player-hp-fill" id="player-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="ki-row">
+          <span class="ki-label">気 <strong id="player-ki-text">0.0</strong></span>
+          <div class="ki-orbs" id="player-ki-pips"></div>
+        </div>
+      </div>
+
+      <!-- 下部コマンドデッキ（ポップな色分け3ボタン） -->
+      <div class="command-deck" id="command-deck">
+        <div class="cmd-row cmd-three">
+          <button type="button" class="cmd-btn cmd-charge selected" data-action="charge">
+            <span class="cmd-cost">気 0</span>
+            <strong class="cmd-title">ためる</strong>
+            <span class="cmd-sub" id="sub-charge">気 +1.45</span>
+          </button>
+          <button type="button" class="cmd-btn cmd-guard" data-action="guard">
+            <span class="cmd-cost">気 0</span>
+            <strong class="cmd-title">ガード</strong>
+            <span class="cmd-sub">防ぐ！</span>
+          </button>
+          <button type="button" class="cmd-btn cmd-attack" data-action="shoot">
+            <span class="cmd-cost">気 1</span>
+            <strong class="cmd-title">うつ！</strong>
+            <span class="cmd-sub" id="pow-shoot">威力 43</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 決着モーダル -->
+      <div class="result-overlay hidden" id="result-overlay">
+        <div class="result-box">
+          <div class="result-label" id="result-title">かった！</div>
+          <p class="result-detail" id="result-detail">見事なためはめ波で勝利！</p>
+          <div class="result-actions">
+            <button type="button" id="btn-rematch" class="primary-start-btn">もう一回！</button>
+            <button type="button" id="btn-back-home" class="secondary-btn">ステータスにもどる</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
